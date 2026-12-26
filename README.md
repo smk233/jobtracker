@@ -1,6 +1,38 @@
 # JobTrack
-
+hello
 JobTrack is a responsive job-search workspace built with React, Vite, Express, and MongoDB. It supports individual accounts, private application tracking, interview scheduling, follow-up reminders, calendar and analytics views, preferences, profile management, and administrator account controls.
+
+## Project overview
+
+| Item | Details |
+| --- | --- |
+| Project | JobTrack — a personal job application and interview tracker |
+| Primary users | Job seekers managing their own application pipeline; admins managing account access |
+| Client | Responsive single-page application served by Vite during development |
+| API | Express JSON REST API under `/api` |
+| Database | MongoDB through Mongoose |
+
+## Technologies
+
+- **Frontend:** React 18, Vite 6, CSS, Axios, and Lucide React icons.
+- **Backend:** Node.js, Express 4, Mongoose 8, and MongoDB.
+- **Authentication:** MongoDB-backed opaque sessions in HttpOnly cookies; Node.js `crypto.scrypt` password hashing.
+- **Email:** Nodemailer over configurable SMTP for password reset links.
+- **Backend tests:** Node.js test runner, Supertest, and `mongodb-memory-server`.
+
+## Architecture
+
+The browser uses page components and Axios service modules to call the Express API. Express authenticates private requests from the session cookie; controllers derive the account ID from the session and apply owner filters before reading or changing private records. Mongoose persists users, applications (the existing `jobs` collection), interviews, reminders, and preferences. Admin routes are protected separately by the user role and return account metadata and application counts without job notes.
+
+```mermaid
+flowchart LR
+  Browser[React pages and forms] --> Services[Axios service modules]
+  Services --> API[Express REST API]
+  API --> Session[MongoDB session and user checks]
+  API --> Owner[Authentication and owner-scoped controllers]
+  Owner --> DB[(MongoDB via Mongoose)]
+  Admin[Admin-only routes] --> API
+```
 
 ## Requirements
 
@@ -107,6 +139,16 @@ The migration only assigns records with no owner, reports a count, and does not 
 
 Application statuses are `Applied`, `Interview`, `Offer`, `Selected`, and `Rejected`. Existing `Offer` status remains supported.
 
+## Short demonstration
+
+1. Register a user or sign in; refresh the page to confirm the session remains active.
+2. Add an application with company, role, status, date, and notes. Search for it, change the status filter, then open its details.
+3. Schedule an interview for that application and add a follow-up reminder. Open Calendar to see those dates together.
+4. Open Analytics to review status and monthly counts. Change a setting in Settings and update profile details.
+5. For the admin view, first bootstrap an admin account as described above; then open User management to search users, review counts, and confirm a role or suspension action.
+
+This README uses a short walkthrough instead of embedded screenshots. Screenshots can be added once captured from a running app with a configured MongoDB database.
+
 ## API reference
 
 All routes below use the `/api` prefix. Sign-in routes set the session cookie. Private routes require that cookie; admin routes also require the admin role.
@@ -147,6 +189,20 @@ npm --prefix frontend run build
 ```
 
 The backend suite uses an in-memory MongoDB. With configured MongoDB and SMTP, manually check registration, login/logout and refresh persistence, password reset delivery, two-account application isolation, interview/reminder/calendar flows, admin access/suspension, and the legacy ownership migration on a disposable database. Resize the browser to desktop, tablet, and mobile widths to check the responsive pages.
+
+In the current development workspace, `npm --prefix frontend run build` succeeded. `npm --prefix backend test` exited with both test files failing, but the captured output did not expose the underlying child-test errors. Backend behavior is therefore not reported as verified.
+
+## AI development experience (Code0)
+
+Code0 was used to organize and implement the work in reviewable tasks, inspect the existing repository, and record verification evidence. Specific tasks completed with Code0 included:
+
+1. Implemented the initial validated JobTrack REST API and MongoDB model.
+2. Built the responsive dashboard and application create/edit/delete workflow.
+3. Added account sessions, password recovery, and owner-scoped application/interview/reminder APIs.
+4. Added admin APIs and the user management page with role and suspension controls.
+5. Added the dashboard, application details, interviews, calendar, analytics, profile, and preferences pages, then updated setup/API documentation.
+
+Code0’s review workflow also kept the unverified backend test results visible instead of treating a failed run as a pass.
 
 ## Known limitations
 
