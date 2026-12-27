@@ -1,6 +1,6 @@
 import axios from 'axios';
 
-const api = axios.create({ baseURL: import.meta.env.VITE_API_URL || 'http://localhost:5000/api', withCredentials: true });
+const api = axios.create({ baseURL: import.meta.env.VITE_API_URL || '/api', withCredentials: true });
 export const listInterviews = () => api.get('/interviews').then(({ data }) => data);
 export const createInterview = (item) => api.post('/interviews', item).then(({ data }) => data);
 export const updateInterview = (id, item) => api.patch(`/interviews/${id}`, item).then(({ data }) => data);
