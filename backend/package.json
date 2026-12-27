@@ -8,7 +8,7 @@
     "dev": "node --watch server.js",
     "bootstrap-admin": "node scripts/bootstrapAdmin.js",
     "migrate:legacy-owner": "node scripts/assignLegacyJobs.js",
-    "test": "node --test --test-reporter=spec"
+    "test": "node --test --test-reporter=spec tests/auth.test.js && node --test --test-reporter=spec tests/jobs.test.js"
   },
   "dependencies": {
     "cors": "^2.8.5",

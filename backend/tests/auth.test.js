@@ -1,9 +1,10 @@
-import { after, afterEach, before, test } from 'node:test';
+import { after, afterEach, test } from 'node:test';
 import assert from 'node:assert/strict';
 import mongoose from 'mongoose';
 import { MongoMemoryServer } from 'mongodb-memory-server';
 import request from 'supertest';
 import { createApp } from '../app.js';
+import { connectDatabase } from '../config/db.js';
 import Session from '../models/Session.js';
 import User from '../models/User.js';
 import Job from '../models/Job.js';
@@ -11,13 +12,16 @@ import Job from '../models/Job.js';
 let mongo;
 const sentLinks = [];
 const app = createApp({ mailer: { sendPasswordReset: async ({ to, url }) => { sentLinks.push({ to, url }); } } });
-before(async () => {
-  mongo = await MongoMemoryServer.create({ binary: { version: process.env.MONGOMS_VERSION || '8.2.6' } });
-  await mongoose.connect(mongo.getUri());
-});
+mongo = await MongoMemoryServer.create({ binary: { version: process.env.MONGOMS_VERSION || '8.2.6' } });
+await connectDatabase(mongo.getUri());
+assert.equal(mongoose.connection.readyState, 1, 'default Mongoose connection should be open before tests');
+assert.equal(User.db, mongoose.connection, 'models should use the connected default connection');
 after(async () => {
-  await mongoose.disconnect();
-  await mongo.stop();
+  try {
+    await mongoose.disconnect();
+  } finally {
+    await mongo?.stop();
+  }
 });
 afterEach(async () => {
   await Promise.all([User.deleteMany({}), Session.deleteMany({}), Job.deleteMany({})]);

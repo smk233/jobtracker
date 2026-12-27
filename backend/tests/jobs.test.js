@@ -1,9 +1,10 @@
-import { after, afterEach, before, test } from 'node:test';
+import { after, afterEach, test } from 'node:test';
 import assert from 'node:assert/strict';
-import mongoose from 'mongoose';
 import { MongoMemoryServer } from 'mongodb-memory-server';
 import request from 'supertest';
 import app from '../app.js';
+import mongoose from 'mongoose';
+import { connectDatabase } from '../config/db.js';
 import Interview from '../models/Interview.js';
 import Job from '../models/Job.js';
 import Preferences from '../models/Preferences.js';
@@ -13,13 +14,16 @@ import User from '../models/User.js';
 
 let mongo;
 let emailNumber = 0;
-before(async () => {
-  mongo = await MongoMemoryServer.create({ binary: { version: process.env.MONGOMS_VERSION || '8.2.6' } });
-  await mongoose.connect(mongo.getUri());
-});
+mongo = await MongoMemoryServer.create({ binary: { version: process.env.MONGOMS_VERSION || '8.2.6' } });
+await connectDatabase(mongo.getUri());
+if (mongoose.connection.readyState !== 1) throw new Error('Default Mongoose connection did not open for job tests');
+if (Job.db !== mongoose.connection) throw new Error('Job model is not using the connected default Mongoose connection');
 after(async () => {
-  await mongoose.disconnect();
-  await mongo.stop();
+  try {
+    await mongoose.disconnect();
+  } finally {
+    await mongo?.stop();
+  }
 });
 afterEach(async () => {
   await Promise.all([Interview.deleteMany({}), Job.deleteMany({}), Preferences.deleteMany({}), Reminder.deleteMany({}), Session.deleteMany({}), User.deleteMany({})]);
