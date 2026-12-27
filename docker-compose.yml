@@ -24,9 +24,7 @@ services:
       NODE_ENV: production
       PORT: 5000
       MONGODB_URI: mongodb://mongo:27017/jobtrack
-      CLIENT_URL: http://51.20.72.149:8082
-    ports:
-      - "5000:5000"
+      CLIENT_URL: http://51.21.128.171/:8082
     depends_on:
       mongo:
         condition: service_healthy
