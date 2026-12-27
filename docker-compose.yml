@@ -1,7 +1,5 @@
-
 services:
 
-  # MongoDB Database
   mongo:
     image: mongo:7.0
     container_name: jobtrack-mongodb
@@ -16,20 +14,17 @@ services:
       timeout: 5s
       retries: 5
 
-  # Node.js Backend
   backend:
-    build:
-      context: ./backend
-      dockerfile: Dockerfile
+    image: smk233/jobtrack-backend:8
     container_name: jobtrack-backend
     restart: unless-stopped
     env_file:
       - ./backend/.env
     environment:
-      NODE_ENV: development
+      NODE_ENV: production
       PORT: 5000
       MONGODB_URI: mongodb://mongo:27017/jobtrack
-      CLIENT_URL: http://localhost:8080
+      CLIENT_URL: http://51.20.72.149:8082
     ports:
       - "5000:5000"
     depends_on:
@@ -48,17 +43,12 @@ services:
       retries: 5
       start_period: 20s
 
-  # React Frontend
   frontend:
-    build:
-      context: ./frontend
-      dockerfile: Dockerfile
-      args:
-        VITE_API_URL: http://localhost:5000/api
+    image: smk233/jobtrack-frontend:8
     container_name: jobtrack-frontend
     restart: unless-stopped
     ports:
-      - "8080:80"
+      - "8082:80"
     depends_on:
       backend:
         condition: service_healthy
