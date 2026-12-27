@@ -53,20 +53,14 @@ pipeline {
 stage('Docker Build') {
     steps {
         sh '''
-            echo "Building JobTrack Backend Image"
-
             docker build \
                 -t jobtrack-backend:${BUILD_NUMBER} \
                 ./backend
-
-            echo "Building JobTrack Frontend Image"
 
             docker build \
                 --build-arg VITE_API_URL=/api \
                 -t jobtrack-frontend:${BUILD_NUMBER} \
                 ./frontend
-
-            echo "Docker images built successfully"
 
             docker images | grep jobtrack
         '''
