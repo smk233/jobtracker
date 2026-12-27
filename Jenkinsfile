@@ -46,8 +46,7 @@ pipeline {
         stage('Frontend Build') {
             steps {
                 dir('frontend') {
-                    sh 'npm run build'
-                }
+            sh 'VITE_API_URL=/api npm run build'                }
             }
         }
         
@@ -63,6 +62,7 @@ stage('Docker Build') {
             echo "Building JobTrack Frontend Image"
 
             docker build \
+                --build-arg VITE_API_URL=/api \
                 -t jobtrack-frontend:${BUILD_NUMBER} \
                 ./frontend
 
