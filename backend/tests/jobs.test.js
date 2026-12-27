@@ -14,10 +14,7 @@ import User from '../models/User.js';
 
 let mongo;
 let emailNumber = 0;
-mongo = await MongoMemoryServer.create({ binary: { version: process.env.MONGOMS_VERSION || '8.2.6' } });
-await connectDatabase(mongo.getUri());
-if (mongoose.connection.readyState !== 1) throw new Error('Default Mongoose connection did not open for job tests');
-if (Job.db !== mongoose.connection) throw new Error('Job model is not using the connected default Mongoose connection');
+let completedTests = 0;
 after(async () => {
   try {
     await mongoose.disconnect();
@@ -25,8 +22,25 @@ after(async () => {
     await mongo?.stop();
   }
 });
+mongo = await MongoMemoryServer.create({ binary: { version: process.env.MONGOMS_VERSION || '8.2.6' } });
+await connectDatabase(mongo.getUri());
+if (mongoose.connection.readyState !== 1) throw new Error('Default Mongoose connection did not open for job tests');
+if (Job.db !== mongoose.connection) throw new Error('Job model is not using the connected default Mongoose connection');
 afterEach(async () => {
-  await Promise.all([Interview.deleteMany({}), Job.deleteMany({}), Preferences.deleteMany({}), Reminder.deleteMany({}), Session.deleteMany({}), User.deleteMany({})]);
+  try {
+    if (mongoose.connection.readyState === 1) {
+      await Promise.all([Interview.deleteMany({}), Job.deleteMany({}), Preferences.deleteMany({}), Reminder.deleteMany({}), Session.deleteMany({}), User.deleteMany({})]);
+    }
+  } finally {
+    completedTests += 1;
+    if (completedTests === 3) {
+      try {
+        await mongoose.disconnect();
+      } finally {
+        await mongo?.stop();
+      }
+    }
+  }
 });
 
 async function signedIn() {

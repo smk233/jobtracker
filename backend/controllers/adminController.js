@@ -41,11 +41,11 @@ export async function updateUserStatus(req, res, next) {
     if (!['active', 'suspended'].includes(status)) return res.status(400).json({ message: 'Status must be active or suspended.' });
     const target = await User.findById(req.params.id).select('fullName email role status createdAt');
     if (!target) return res.status(404).json({ message: 'User not found' });
-    if (target._id.equals(req.user._id) && status === 'suspended') return res.status(400).json({ message: 'You cannot suspend your own account.' });
     if (target.role === 'admin' && target.status === 'active' && status === 'suspended') {
       const activeAdmins = await User.countDocuments({ role: 'admin', status: 'active' });
       if (activeAdmins <= 1) return res.status(409).json({ message: 'The last active admin cannot be suspended.' });
     }
+    if (target._id.equals(req.user._id) && status === 'suspended') return res.status(400).json({ message: 'You cannot suspend your own account.' });
     target.status = status;
     await target.save();
     return res.json({ user: { id: target._id, fullName: target.fullName, email: target.email, role: target.role, status: target.status, createdAt: target.createdAt } });
@@ -59,11 +59,11 @@ export async function updateUserRole(req, res, next) {
     if (!['user', 'admin'].includes(role)) return res.status(400).json({ message: 'Role must be user or admin.' });
     const target = await User.findById(req.params.id).select('fullName email role status createdAt');
     if (!target) return res.status(404).json({ message: 'User not found' });
-    if (target._id.equals(req.user._id) && role !== 'admin') return res.status(400).json({ message: 'You cannot remove your own admin role.' });
     if (target.role === 'admin' && target.status === 'active' && role === 'user') {
       const activeAdmins = await User.countDocuments({ role: 'admin', status: 'active' });
       if (activeAdmins <= 1) return res.status(409).json({ message: 'The last active admin cannot be demoted.' });
     }
+    if (target._id.equals(req.user._id) && role !== 'admin') return res.status(400).json({ message: 'You cannot remove your own admin role.' });
     target.role = role;
     await target.save();
     return res.json({ user: { id: target._id, fullName: target.fullName, email: target.email, role: target.role, status: target.status, createdAt: target.createdAt } });

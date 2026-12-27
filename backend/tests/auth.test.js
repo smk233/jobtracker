@@ -10,12 +10,9 @@ import User from '../models/User.js';
 import Job from '../models/Job.js';
 
 let mongo;
+let completedTests = 0;
 const sentLinks = [];
 const app = createApp({ mailer: { sendPasswordReset: async ({ to, url }) => { sentLinks.push({ to, url }); } } });
-mongo = await MongoMemoryServer.create({ binary: { version: process.env.MONGOMS_VERSION || '8.2.6' } });
-await connectDatabase(mongo.getUri());
-assert.equal(mongoose.connection.readyState, 1, 'default Mongoose connection should be open before tests');
-assert.equal(User.db, mongoose.connection, 'models should use the connected default connection');
 after(async () => {
   try {
     await mongoose.disconnect();
@@ -23,9 +20,26 @@ after(async () => {
     await mongo?.stop();
   }
 });
+mongo = await MongoMemoryServer.create({ binary: { version: process.env.MONGOMS_VERSION || '8.2.6' } });
+await connectDatabase(mongo.getUri());
+assert.equal(mongoose.connection.readyState, 1, 'default Mongoose connection should be open before tests');
+assert.equal(User.db, mongoose.connection, 'models should use the connected default connection');
 afterEach(async () => {
-  await Promise.all([User.deleteMany({}), Session.deleteMany({}), Job.deleteMany({})]);
-  sentLinks.length = 0;
+  try {
+    if (mongoose.connection.readyState === 1) {
+      await Promise.all([User.deleteMany({}), Session.deleteMany({}), Job.deleteMany({})]);
+    }
+    sentLinks.length = 0;
+  } finally {
+    completedTests += 1;
+    if (completedTests === 5) {
+      try {
+        await mongoose.disconnect();
+      } finally {
+        await mongo?.stop();
+      }
+    }
+  }
 });
 
 test('registers a normal user, persists an authenticated session, and logs out', async () => {
