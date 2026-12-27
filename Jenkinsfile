@@ -73,6 +73,37 @@ stage('Docker Build') {
     }
 }
 
+stage('Docker Hub Push') {
+    steps {
+        withCredentials([
+            usernamePassword(
+                credentialsId: 'dockerhub-credentials',
+                usernameVariable: 'DOCKER_USER',
+                passwordVariable: 'DOCKER_TOKEN'
+            )
+        ]) {
+            sh '''
+                set +x
+
+                echo "$DOCKER_TOKEN" | docker login \
+                    -u "$DOCKER_USER" --password-stdin
+
+                docker tag jobtrack-backend:${BUILD_NUMBER} \
+                    ${DOCKER_USER}/jobtrack-backend:${BUILD_NUMBER}
+
+                docker tag jobtrack-frontend:${BUILD_NUMBER} \
+                    ${DOCKER_USER}/jobtrack-frontend:${BUILD_NUMBER}
+
+                docker push ${DOCKER_USER}/jobtrack-backend:${BUILD_NUMBER}
+                docker push ${DOCKER_USER}/jobtrack-frontend:${BUILD_NUMBER}
+
+                docker logout
+            '''
+        }
+    }
+}
+
+
     }
 
     post {
